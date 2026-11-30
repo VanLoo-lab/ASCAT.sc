@@ -7,17 +7,22 @@ findLocalMinima <- function(mat, N = 5)
     nr <- nrow(mat)
     nc <- ncol(mat)
 
+    ## drop = FALSE keeps a matrix when the grid has a single purity (1 row) or
+    ## a single ploidy (1 column); otherwise subsetting collapses to a vector and
+    ## the comparison below fails with "non-conformable arrays".
     applyShifts <- function(mat, shifts, nr, nc) {
-      if (shifts[1] == -1) mat <- rbind(mat[-1L, ],    Inf)
-      if (shifts[1] ==  1) mat <- rbind(Inf,            mat[-nr, ])
-      if (shifts[2] == -1) mat <- cbind(mat[, -1L],    Inf)
-      if (shifts[2] ==  1) mat <- cbind(Inf,            mat[, -nc])
+      if (shifts[1] == -1) mat <- rbind(mat[-1L, , drop = FALSE], Inf)
+      if (shifts[1] ==  1) mat <- rbind(Inf, mat[-nr, , drop = FALSE])
+      if (shifts[2] == -1) mat <- cbind(mat[, -1L, drop = FALSE], Inf)
+      if (shifts[2] ==  1) mat <- cbind(Inf, mat[, -nc, drop = FALSE])
       mat
     }
 
     nmat <- vector("list", 8L)
     for (i in 1:8) {
-      nmat[[i]] <- apply(applyShifts(mat, shifts[[i]], nr, nc) > mat, 2, as.numeric)
+      ## arithmetic (not apply()) so a 1-row / 1-column result stays a matrix
+      nmat[[i]] <- (applyShifts(mat, shifts[[i]], nr, nc) > mat) + 0
+      rownames(nmat[[i]]) <- NULL  # as apply() did; keeps output identical
     }
 
     isLocalOptima <- Reduce("*", nmat)
