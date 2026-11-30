@@ -1,15 +1,12 @@
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="man/figures/logo_dark.png">
-    <img src="man/figures/logo.png" height="240" alt="ASCAT.sc logo">
-  </picture>
-</p>
-
 # ASCAT.sc
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="man/figures/logo_dark.png"><img src="man/figures/logo.png" align="right" height="200" alt="ASCAT.sc logo"></picture>
 
 Copy number from DNA profiling techniques, including single-cell (sc),
 shallow-coverage (sc), and targeted sequencing, as well as methylation arrays
 
+
+<br clear="right">
 
 ## Install
 
