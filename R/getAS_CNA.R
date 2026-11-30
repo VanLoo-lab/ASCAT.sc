@@ -444,8 +444,17 @@ getAS_CNA <- function(res,
     res$allProfiles_AS <- parallel::mclapply(1:length(res$allTracks.processed), function(x)
     {
         cat(".")
-        profile_to_use <- if(any(grepl("refitted",names(res)))) res$allProfiles.refitted.auto[[x]] else res$allProfiles[[x]]
-        if(is.null(profile_to_use) || inherits(profile_to_use, "try-error")) return(NULL)
+        ## use the auto-refitted solution + profile when the refit succeeded for this
+        ## cell; otherwise fall back to the original fit. Purity/ploidy live in the
+        ## *solution* list, the profile is the segment table from getProfile().
+        is_ok <- function(o) !is.null(o) && !inherits(o, "try-error")
+        sol_refit  <- if(x <= length(res$allSolutions.refitted.auto)) res$allSolutions.refitted.auto[[x]] else NULL
+        prof_refit <- if(x <= length(res$allProfiles.refitted.auto)) res$allProfiles.refitted.auto[[x]] else NULL
+        use_refit <- is_ok(sol_refit) && is_ok(prof_refit) &&
+            !is.null(sol_refit$purity) && !is.null(sol_refit$ploidy)
+        sol_to_use     <- if(use_refit) sol_refit else res$allSolutions[[x]]
+        profile_to_use <- if(use_refit) prof_refit else res$allProfiles[[x]]
+        if(!is_ok(profile_to_use) || !is_ok(sol_to_use)) return(NULL)
 
         ac_p <- if(length(list_ac_counts_paths)==1) list_ac_counts_paths[[1]] else list_ac_counts_paths[[x]]
         ph_p <- if(length(path_to_phases)==1) path_to_phases[[1]] else path_to_phases[[x]]
@@ -459,10 +468,8 @@ getAS_CNA <- function(res,
                          profile=profile_to_use,
                          ac_counts_paths=ac_p,
                          phases=phases,
-                         purity=if(any(grepl("refitted",names(res)))) res$allProfiles.refitted.auto[[x]]$purity
-                                else res$allSolutions[[x]]$purity,
-                         ploidy=if(any(grepl("refitted",names(res)))) res$allProfiles.refitted.auto[[x]]$ploidy
-                                else res$allSolutions[[x]]$ploidy,
+                         purity=sol_to_use$purity,
+                         ploidy=sol_to_use$ploidy,
                          purs=purs[[x]],
                          ploidies=ploidies[[x]],
                          path_to_phases=ph_p,
